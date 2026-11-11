@@ -339,7 +339,8 @@ document.addEventListener('submit', function(e) {
 
       const isVideo = (ctx.fileMime || '').startsWith('video/');
       const media = document.createElement(isVideo ? 'video' : 'audio');
-      media.src = `/view/${ctx.id}/stream`;
+      if (isVideo) playVideo(media, `/view/${ctx.id}/stream`);
+      else media.src = `/view/${ctx.id}/stream`;
       media.controls = true;
       if (isVideo) media.style.maxWidth = '100%';
       const wrapper = document.createElement('div');
@@ -576,6 +577,44 @@ document.addEventListener('submit', function(e) {
     area.appendChild(btn);
   }
 
+  function loadMpegts() {
+    if (window.mpegts) return Promise.resolve(window.mpegts);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/mpegts.js';
+      script.onload = () => {
+        if (window.mpegts) resolve(window.mpegts);
+        else reject(new Error('mpegts.js failed to initialize'));
+      };
+      script.onerror = () => reject(new Error('Failed to load mpegts.js'));
+      document.head.appendChild(script);
+    });
+  }
+
+  function isMpegTs(mime, name) {
+    if (/^video\/(mp2t|vnd\.dlna\.mpeg-tts)$/i.test(mime || '')) return true;
+    return (mime || '').startsWith('video/') && /\.(ts|m2ts|mts)$/i.test(name || '');
+  }
+
+  async function playVideo(video, url) {
+    if (isMpegTs(ctx.fileMime, ctx.fileName)) {
+      try {
+        const mpegts = await loadMpegts();
+        const f = mpegts.getFeatureList();
+        if (mpegts.isSupported() && (f.mseLivePlayback || f.msePlayback)) {
+          const player = mpegts.createPlayer(
+            { type: 'mpegts', isLive: false, url },
+            { enableWorker: false, lazyLoad: true, autoCleanupSourceBuffer: true }
+          );
+          player.attachMediaElement(video);
+          player.load();
+          return;
+        }
+      } catch {}
+    }
+    video.src = url;
+  }
+
   function renderFileContent(blob, container, actions) {
     const mime = ctx.fileMime || blob.type || 'application/octet-stream';
     const url = URL.createObjectURL(blob);
@@ -589,7 +628,7 @@ document.addEventListener('submit', function(e) {
       wrapper.appendChild(img);
     } else if (mime.startsWith('video/')) {
       const video = document.createElement('video');
-      video.src = url;
+      playVideo(video, url);
       video.controls = true;
       video.style.maxWidth = '100%';
       wrapper.appendChild(video);

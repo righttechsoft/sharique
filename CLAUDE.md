@@ -59,6 +59,7 @@ public/
 ├── style.css               # Pico CSS overrides, tabs, share-url, previews, utilities
 ├── client.js               # Tab switching, clipboard, fragment-based decryption,
 │                           # WebAuthn browser ceremonies, file preview rendering
+├── mpegts.js               # mpegts.js 1.8.2 UMD bundle (loaded on-demand by client.js for .ts video)
 └── webauthn.js             # @simplewebauthn/browser UMD bundle (loaded on-demand by client.js)
 
 data/                       # Runtime directory (gitignored)
@@ -100,6 +101,7 @@ data/                       # Runtime directory (gitignored)
 - Downloads stream via `decryptFileStream`; files over 100 MB are downloaded with a form POST to `/view/:id/content` (no blob preview)
 - Video/audio shares (not one-time/limited-view) are previewed by Range streaming (`GET /view/:id/stream`) using a 6 hour encrypted HttpOnly ticket cookie that holds the share key
 - Range reads use the CTR keystream and are not GCM-verified (the full download still is)
+- MPEG-TS video (.ts) is played via `public/mpegts.js` (loaded on demand, MSE remux; H.264/H.265 + AAC/MP3 only; seeking only within buffered data since TS has no keyframe index); open-ended `bytes=N-` Range requests are streamed to EOF, bounded ranges stay capped at 4 MB
 - A reverse proxy in front must allow large bodies (e.g. nginx `client_max_body_size`)
 
 ### Request Data Flow

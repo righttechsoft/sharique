@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { existsSync } from "node:fs";
 import { Readable } from "node:stream";
 import { getShareMeta, viewShare, deleteShare } from "../services/share";
-import { verifySignedToken, keyVerificationHash, keyFromBase64Url, decryptText, decryptFileStream, decryptFileRange, encryptCookieValue, decryptCookieValue } from "../crypto/encryption";
+import { verifySignedToken, keyVerificationHash, keyFromBase64Url, decryptText, decryptFileStream, decryptFileRange, decryptFileRangeStream, encryptCookieValue, decryptCookieValue } from "../crypto/encryption";
 import { setCookie, getCookie } from "hono/cookie";
 import { getSessionFromCookie, getUserTokenFromSession } from "../auth/session";
 import { createNote, createStoredFile } from "../services/stored-data";
@@ -239,6 +239,12 @@ view.get("/:id/stream", (c) => {
   }
   if (start >= size || end < start) {
     return new Response(null, { status: 416, headers: { ...base, "Content-Range": `bytes */${size}` } });
+  }
+  if (m[1] !== "" && m[2] === "") {
+    return new Response(Readable.toWeb(decryptFileRangeStream(share.file_path, key, share.iv, start)) as any, {
+      status: 206,
+      headers: { ...base, "Content-Range": `bytes ${start}-${size - 1}/${size}`, "Content-Length": String(size - start) },
+    });
   }
   end = Math.min(end, size - 1, start + STREAM_SLICE - 1);
 

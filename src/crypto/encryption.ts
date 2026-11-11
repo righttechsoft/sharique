@@ -114,6 +114,27 @@ export function decryptFileRange(path: string, key: Buffer, iv: string, start: n
   return Buffer.concat([decipher.update(buf.subarray(0, n)), decipher.final()]).subarray(start - from);
 }
 
+export function decryptFileRangeStream(path: string, key: Buffer, iv: string, start: number): Readable {
+  const block = Math.floor(start / 16);
+  const counter = Buffer.alloc(16);
+  Buffer.from(iv, "base64url").copy(counter, 0);
+  counter.writeUInt32BE(block + 2, 12);
+  let skip = start - block * 16;
+  const trim = new Transform({
+    transform(chunk: Buffer, _enc, cb) {
+      if (skip > 0) {
+        const n = Math.min(skip, chunk.length);
+        skip -= n;
+        chunk = chunk.subarray(n);
+      }
+      cb(null, chunk);
+    },
+  });
+  const out = createReadStream(path, { start: block * 16 });
+  pipelineCb(out, createDecipheriv("aes-256-ctr", key, counter), trim, () => {});
+  return trim;
+}
+
 export function keyToBase64Url(key: Buffer): string {
   return key.toString("base64url");
 }
