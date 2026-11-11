@@ -101,7 +101,7 @@ data/                       # Runtime directory (gitignored)
 - Downloads stream via `decryptFileStream`; files over 100 MB are downloaded with a form POST to `/view/:id/content` (no blob preview)
 - Video/audio shares (not one-time/limited-view) are previewed by Range streaming (`GET /view/:id/stream`) using a 6 hour encrypted HttpOnly ticket cookie that holds the share key
 - Range reads use the CTR keystream and are not GCM-verified (the full download still is)
-- MPEG-TS video (.ts) is played via `public/mpegts.js` (loaded on demand, MSE remux; H.264/H.265 + AAC/MP3 only; seeking only within buffered data since TS has no keyframe index); open-ended `bytes=N-` Range requests are streamed to EOF, bounded ranges stay capped at 4 MB
+- MPEG-TS video (.ts) is played via `public/mpegts.js` (loaded on demand, MSE remux; H.264/H.265 + AAC/MP3 only; seeking only within buffered data since TS has no keyframe index); open-ended `bytes=N-` Range requests are streamed to EOF, bounded ranges stay capped at 4 MB; the uploader sniffs TS/M2TS sync bytes and sends `video/mp2t` since browsers often report .ts as text/plain
 - A reverse proxy in front must allow large bodies (e.g. nginx `client_max_body_size`)
 
 ### Request Data Flow

@@ -143,6 +143,13 @@ document.addEventListener('htmx:afterSettle', function(e) {
 // Cloudflare rejects request bodies over 100 MB (Free/Pro): send the file as sequential 50 MB chunks.
 // Raise only if nothing in front has a smaller cap.
 const CHUNK_BYTES = 50 * 1024 * 1024;
+async function sniffType(file) {
+  const b = new Uint8Array(await file.slice(0, 389).arrayBuffer());
+  const synced = (o, p) => b.length > o + 2 * p && b[o] === 0x47 && b[o + p] === 0x47 && b[o + 2 * p] === 0x47;
+  if (synced(0, 188) || synced(4, 192)) return 'video/mp2t';
+  return file.type || 'application/octet-stream';
+}
+
 document.addEventListener('submit', function(e) {
   const form = e.target;
   if (!form.matches || !form.matches('form[data-stream-upload]')) return;
@@ -183,10 +190,11 @@ document.addEventListener('submit', function(e) {
   const finish = () => { btn.disabled = false; progress.style.display = 'none'; };
 
   const uploadId = crypto.randomUUID();
+  let mime = file.type || 'application/octet-stream';
   const sendChunk = (offset) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', form.action);
-    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('Content-Type', mime);
     xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
     xhr.setRequestHeader('X-Upload-Fields', fields.toString());
     xhr.setRequestHeader('X-Upload-Id', uploadId);
@@ -220,7 +228,7 @@ document.addEventListener('submit', function(e) {
     xhr.onabort = () => { finish(); showError('Upload cancelled.'); };
     xhr.send(file.slice(offset, offset + CHUNK_BYTES));
   };
-  sendChunk(0);
+  sniffType(file).then(t => { mime = t; }, () => {}).then(() => sendChunk(0));
 });
 
 // === Share View Page ===
