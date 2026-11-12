@@ -57,6 +57,7 @@ app.use("/view/*/content", rateLimit("view", { max: 20, windowMs: 15 * 60 * 1000
 app.use("/style.css", serveStatic({ root: "./public" }));
 app.use("/client.js", serveStatic({ root: "./public" }));
 app.use("/webauthn.js", serveStatic({ root: "./public" }));
+app.use("/mpegts.js", serveStatic({ root: "./public" }));
 app.use("/logo.png", serveStatic({ root: "./public" }));
 app.use("/apple-touch-icon.png", serveStatic({ root: "./public" }));
 app.use("/favicon-32x32.png", serveStatic({ root: "./public" }));
